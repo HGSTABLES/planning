@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réservation de la piste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme et pratique, comme le tableau de la sellerie
+   IDEA: le planning de la piste affiché à l'entrée du manège
+   PICTURE: la grille horaire 13h–21h elle-même, blocs pleins = pris
+   COLOUR and TYPE: vert chasse dominant, sable, rouge rosette pour "vous"; Barlow Condensed + Barlow
+   LAYOUT: bande verte (titre + jours), puis planning pleine largeur, feuille de réservation en bas */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4eee3,#14110d);--card:light-dark(#fffdf8,#1e1913);--ink:light-dark(#231a12,#efe6d6);
+--mute:light-dark(#76664f,#a89a84);--line:light-dark(#d6c8ae,#3b3228);--green:light-dark(#1e3a2b,#1b3427);
+--block:light-dark(#2b5a41,#2f6248);--red:light-dark(#b3122e,#cf3550);--sand:light-dark(#e9dec8,#2a231b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.top{background:var(--green);color:#fff;padding:clamp(20px,3vw,36px) max(4vw,16px) 18px}
+.wrap{max-width:900px;margin:0 auto}
+h1{font:700 clamp(32px,6vw,48px)/1.05 "Barlow Condensed",Arial,sans-serif;margin:0;text-wrap:balance}
+.lead{margin:6px 0 0;opacity:.85}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 18px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:16px;height:16px;border-radius:4px;display:inline-block}
+.sw.f{border:1.5px dashed rgba(255,255,255,.7)}.sw.p{background:#5f9c7b}.sw.m{background:var(--red)}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:thin}
+.day{flex:none;scroll-snap-align:start;width:68px;min-height:84px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.day b{font:700 26px/1 "Barlow Condensed",Arial,sans-serif}
+.day small{font-size:13px;opacity:.8;white-space:nowrap}
+.day .meter{width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:5px;overflow:hidden}
+.day .meter i{display:block;height:100%;background:#f2b705}
+.day[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.day[aria-pressed=true] .meter{background:var(--line)}
+.main{padding:22px max(4vw,16px) 60px}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin-bottom:14px}
+.dayhead h2{font:600 28px/1.1 "Barlow Condensed",Arial,sans-serif;margin:0;text-transform:capitalize}
+.dayhead p{margin:0;color:var(--mute);font-size:15px}
+.note{background:var(--sand);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.note:empty{display:none}
+.sched{display:grid;grid-template-columns:62px minmax(0,1fr);grid-auto-rows:54px;row-gap:6px;column-gap:12px}
+.t{grid-column:1;font:600 20px/1 "Barlow Condensed",Arial,sans-serif;white-space:nowrap;padding-top:6px;text-align:right}
+.t.half{font-size:16px;color:var(--mute);font-weight:500}
+.free,.bk{grid-column:2;border-radius:10px;text-align:left;padding:0 16px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.free{background:transparent;border:1.5px dashed var(--line);color:var(--mute);font-weight:500;transition:border-color .15s,background .15s}
+.free:hover:not(:disabled){border-color:var(--block);border-style:solid;background:var(--card);color:var(--ink)}
+.free .plus{font-weight:600;color:var(--block)}
+.free:disabled{opacity:.35;cursor:default}
+.bk{border:0;background:var(--block);color:#fff;align-content:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.bk.mine{background:var(--red)}
+.bk .nm{font:600 21px/1.1 "Barlow Condensed",Arial,sans-serif}
+.bk .hz{opacity:.9}
+.bk .tm{margin-left:auto;font-size:14px;opacity:.85;white-space:nowrap}
+.bk .tag{font-size:12px;font-weight:600;background:rgba(255,255,255,.22);border-radius:20px;padding:1px 8px}
+.bk.tall{flex-direction:column;align-items:flex-start;justify-content:center;padding-block:10px;gap:2px}
+.bk.tall .tm{margin-left:0}
+.foot{color:var(--mute);font-size:14px;margin-top:22px}
+.ov{position:fixed;inset:0;background:rgba(10,8,5,.5);display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:9}
+.ov.on{display:flex}
+@media(min-width:601px){.ov{align-items:center}}
+.sheet{background:var(--card);color:var(--ink);width:100%;max-width:440px;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.sheet h3{font:700 28px/1.1 "Barlow Condensed",Arial,sans-serif;margin:0 0 2px}
+.sheet .sub{color:var(--mute);margin:0 0 16px}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}
+input{width:100%;font:16px Barlow,Arial,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.err{color:var(--red);font-weight:600;font-size:15px;margin:10px 0 0;min-height:1em}
+.acts{display:flex;gap:10px;margin-top:18px}
+.acts button{flex:1;min-height:48px;border-radius:10px;font-weight:600;border:0}
+.go{background:#f2b705;color:#231a12}.go:disabled{opacity:.5;cursor:not-allowed}
+.cx{background:var(--sand)}
+.del{background:var(--red);color:#fff}
+@media(max-width:600px){.sched{grid-template-columns:48px minmax(0,1fr);column-gap:8px}.t{font-size:17px}.t.half{font-size:14px}.free,.bk{padding:0 12px}.bk .tm{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Piste du manège</h1>
+  <p class="lead">Réservez votre créneau entre 13 h et 21 h, par demi-heure ou par heure.</p>
+  <div class="legend"><span><i class="sw f"></i>Libre</span><span><i class="sw p"></i>Réservé</span><span><i class="sw m"></i>Mes réservations</span></div>
+  <nav class="days" id="days" aria-label="Choisir un jour"></nav>
+</div></header>
+<main class="main"><div class="wrap">
+  <div class="dayhead"><h2 id="dtitle"></h2><p id="dcount"></p></div>
+  <p class="note" id="note"></p>
+  <div class="sched" id="sched"></div>
+  <p class="foot">Touchez un créneau libre pour réserver. Touchez votre réservation (en rouge) pour l'annuler.</p>
+</div></main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="sh"><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const pad=n=>String(n).padStart(2,'0');
+const SLOTS=[];for(let m=13*60;m<21*60;m+=30)SLOTS.push(m);
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=new Date();today.setHours(0,0,0,0);
+const DAYS=[...Array(21)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
+const $=id=>document.getElementById(id);
+let sel=key(today),data={},me=null,admin=false,db=null,canWrite=true,demo=false,busy=false;
+const idOf=(date,m)=>date+'_'+hm(m).replace(':','');
+const get=(date,m)=>data[idOf(date,m)];
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
+const note=t=>{$('note').textContent=t||''};
+const nowMin=()=>{if(sel!==key(new Date()))return -1;const n=new Date();return n.getHours()*60+n.getMinutes()};
+
+function renderDays(){
+  $('days').innerHTML=DAYS.map(d=>{const k=key(d);const n=SLOTS.filter(m=>get(k,m)).length;
+    const wd=d.toLocaleDateString('fr-BE',{weekday:'short'}),mo=d.toLocaleDateString('fr-BE',{month:'short'});
+    return `<button class="day" data-k="${k}" aria-pressed="${k===sel}"><small>${esc(k===key(today)?'auj.':wd)}</small><b>${d.getDate()}</b><small>${esc(mo)}</small><span class="meter"><i style="width:${Math.round(n/SLOTS.length*100)}%"></i></span></button>`}).join('');
+}
+function renderSched(){
+  const d=DAYS.find(x=>key(x)===sel);
+  $('dtitle').textContent=d.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
+  const taken=SLOTS.filter(m=>get(sel,m)).length,free=SLOTS.length-taken;
+  $('dcount').textContent=free===0?'Complet':`${free/2} h libre${free>2?'s':''} sur 8 h`;
+  const nm=nowMin();let h=SLOTS.map((m,i)=>`<div class="t ${m%60?'half':''}" style="grid-row:${i+1}">${hm(m)}</div>`).join('');
+  for(let i=0;i<SLOTS.length;){
+    const m=SLOTS[i],b=get(sel,m);
+    if(b){let n=1;while(i+n<SLOTS.length){const c=get(sel,SLOTS[i+n]);if(c&&b.grp&&c.grp===b.grp)n++;else break}
+      const mine=me&&b.by===me;
+      h+=`<button class="bk ${mine?'mine':''} ${n>1?'tall':''}" data-id="${esc(idOf(sel,m))}" style="grid-row:${i+1}/span ${n}"><span class="nm">${esc(b.name||'Réservé')}</span>${b.horse?`<span class="hz">avec ${esc(b.horse)}</span>`:''}${mine?'<span class="tag">Vous</span>':''}<span class="tm">${hm(m)} – ${hm(m+30*n)}</span></button>`;
+      i+=n;
+    }else{const past=nm>=0&&m+30<=nm;
+      h+=`<button class="free" data-m="${m}" style="grid-row:${i+1}" ${past?'disabled aria-label="Passé"':''}>${past?'Passé':`Libre <span class="plus">+ Réserver ${hm(m)}</span>`}</button>`;i++}
+  }
+  $('sched').innerHTML=h;
+}
+function render(){renderDays();renderSched()}
+
+let dur=Number(store('piste-dur'))||60,cur=null;
+function close(){$('ov').classList.remove('on');cur=null}
+function openBook(m){
+  const can60=m+30<21*60&&!get(sel,m+30);if(!can60)dur=30;
+  cur={m};const d=DAYS.find(x=>key(x)===sel).toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
+  $('sheet').innerHTML=`<h3 id="sh">Réserver la piste</h3><p class="sub">${esc(d)}</p>
+  <label for="fn">Cavalier</label><input id="fn" autocomplete="name" placeholder="Votre prénom et nom">
+  <label for="fh">Cheval <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label><input id="fh" placeholder="Nom du cheval">
+  <label>Durée</label><div class="seg"><button data-d="30">30 min</button><button data-d="60" ${can60?'':'disabled'}>1 heure</button></div>
+  <p class="hint" id="rng"></p>${can60?'':'<p class="hint">Le créneau suivant est déjà pris ou la piste ferme à 21 h.</p>'}
+  <p class="err" id="err">${canWrite?'':'Vous avez un accès en lecture seule. Demandez au gestionnaire de la page de vous inviter.'}</p>
+  <div class="acts"><button class="cx" data-a="close">Fermer</button><button class="go" data-a="book" ${canWrite?'':'disabled'}>Réserver</button></div>`;
+  $('fn').value=store('piste-name');$('fh').value=store('piste-horse');setDur(dur);
+  $('ov').classList.add('on');($('fn').value?$('sheet').querySelector('.go'):$('fn')).focus();
+}
+function setDur(v){dur=v;store('piste-dur',String(v));
+  $('sheet').querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.d)===v));
+  if(cur)$('rng').textContent=`De ${hm(cur.m)} à ${hm(cur.m+v)}`}
+function openBooking(id){
+  const b=data[id];if(!b)return;const grp=Object.keys(data).filter(k=>data[k].grp&&data[k].grp===b.grp).sort();
+  const ms=grp.map(k=>{const t=data[k].t.split(':');return t[0]*60+ +t[1]});const s=Math.min(...ms),e=Math.max(...ms)+30;
+  const mine=me&&b.by===me,may=(mine||admin)&&canWrite;cur={ids:grp.length?grp:[id]};
+  $('sheet').innerHTML=`<h3 id="sh"></h3><p class="sub">${hm(s)} – ${hm(e)}${b.horse?' · avec '+esc(b.horse):''}</p>
+  <p class="hint">${mine?'C’est votre réservation.':may?'Vous gérez cette page : vous pouvez libérer ce créneau.':'Ce créneau est déjà réservé.'}</p><p class="err" id="err"></p>
+  <div class="acts"><button class="cx" data-a="close">Fermer</button>${may?'<button class="del" data-a="del">Annuler la réservation</button>':''}</div>`;
+  $('sh').textContent=b.name||'Réservé';$('ov').classList.add('on');$('sheet').querySelector('.cx').focus();
+}
+async function book(){
+  if(busy)return;const name=$('fn').value.trim(),horse=$('fh').value.trim();
+  if(!name){$('err').textContent='Indiquez le nom du cavalier.';$('fn').focus();return}
+  store('piste-name',name);store('piste-horse',horse);
+  const ms=dur===60?[cur.m,cur.m+30]:[cur.m];const grp=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const rec=m=>({date:sel,t:hm(m),name:name.slice(0,60),horse:horse.slice(0,40),by:me||'demo',grp,at:Date.now()});
+  busy=true;$('sheet').querySelector('.go').disabled=true;
+  try{
+    if(db){
+      for(const m of ms){const s=await db.collection('slots').doc(idOf(sel,m)).get();if(s.exists){$('err').textContent=`Le créneau de ${hm(m)} vient d’être pris. Choisissez-en un autre.`;return}}
+      for(const m of ms){const r=rec(m);data[idOf(sel,m)]=r;await db.collection('slots').doc(idOf(sel,m)).set(r)}
+    }else ms.forEach(m=>{data[idOf(sel,m)]=rec(m)});
+    if(!me)me='demo';close();render();
+  }catch(e){if(e&&e.code==='invalid_argument'){canWrite=false;$('err').textContent='Vous ne pouvez pas réserver avec cet accès. Demandez au gestionnaire de vous inviter.'}
+    else if(e&&e.code==='quota_exceeded')$('err').textContent='La base est pleine : demandez au gestionnaire de faire du tri.';
+    else $('err').textContent='La réservation n’a pas pu être enregistrée. Réessayez.'}
+  finally{busy=false;const g=$('sheet').querySelector('.go');if(g)g.disabled=!canWrite}
+}
+async function del(){
+  if(busy)return;busy=true;
+  try{for(const id of cur.ids){if(db)await db.collection('slots').doc(id).delete();delete data[id]}close();render()}
+  catch(e){$('err').textContent='L’annulation n’a pas abouti. Réessayez.'}finally{busy=false}
+}
+
+$('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=b.dataset.k;render()});
+$('sched').addEventListener('click',e=>{const f=e.target.closest('.free');if(f&&!f.disabled)return openBook(Number(f.dataset.m));const b=e.target.closest('.bk');if(b)openBooking(b.dataset.id)});
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')return close();const d=e.target.closest('[data-d]');if(d&&!d.disabled)return setDur(Number(d.dataset.d));
+  const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='close')close();if(a.dataset.a==='book')book();if(a.dataset.a==='del')del()});
+$('ov').addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.tagName==='INPUT')book()});
+render();setInterval(renderSched,60000);
+
+(async()=>{
+  const use=typeof claude!=='undefined'&&claude&&claude.use?claude.use:null;
+  if(use){try{db=await use('db')}catch(e){db=null}
+    try{const u=await use('user');if(u){me=await u.id();admin=(await u.canEdit())??false;if((await u.can('data.write'))===false)canWrite=false}}catch(e){}}
+  if(!db){demo=true;note('Mode essai : les réservations faites ici ne sont pas enregistrées pour les autres.');return}
+  if(!canWrite)note('Vous voyez le planning en lecture seule. Pour réserver, demandez au gestionnaire de vous inviter.');
+  note('Chargement des réservations…');
+  const timer=setTimeout(()=>note('Les réservations ne peuvent pas encore être chargées. Vérifiez votre connexion.'),10000);
+  db.collection('slots').where('date','>=',key(today)).onSnapshot(snap=>{
+    const nd={};snap.docs.forEach(d=>{if(d.exists)nd[d.id]=d.data()});data=nd;
+    if(!snap.metadata.fromCache){clearTimeout(timer);note(canWrite?'':'Vous voyez le planning en lecture seule. Pour réserver, demandez au gestionnaire de vous inviter.')}
+    render();
+  },()=>{clearTimeout(timer);note('Impossible de charger les réservations pour le moment.')});
+})();
+}
+</script>
+</body>
+</html>
