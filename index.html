@@ -99,6 +99,23 @@ input{width:100%;font:16px Barlow,Arial,sans-serif;padding:11px 12px;border:1.5p
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="sh"><div class="sheet" id="sheet"></div></div>
 
+<!-- Base de données partagée : Firebase (gratuit) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ====== À REMPLIR : collez ici la configuration de VOTRE projet Firebase ======
+   (Console Firebase > Paramètres du projet > Vos applications > Application Web) */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAy6uwEVTOR-yiEJxRIf7bONhRd5EoPua8",
+  authDomain: "hgstablesplanning.firebaseapp.com",
+  projectId: "hgstablesplanning",
+  storageBucket: "hgstablesplanning.firebasestorage.app",
+  messagingSenderId: "453882479153",
+  appId: "1:453882479153:web:23d1f85277f3c104c88b10"
+};
+/* ============================================================================= */
+</script>
+
 <script>
 {
 const pad=n=>String(n).padStart(2,'0');
@@ -109,12 +126,16 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const today=new Date();today.setHours(0,0,0,0);
 const DAYS=[...Array(21)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
 const $=id=>document.getElementById(id);
-let sel=key(today),data={},me=null,admin=false,db=null,canWrite=true,demo=false,busy=false;
+let sel=key(today),data={},me=null,admin=false,db=null,canWrite=true,busy=false;
 const idOf=(date,m)=>date+'_'+hm(m).replace(':','');
 const get=(date,m)=>data[idOf(date,m)];
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
 const note=t=>{$('note').textContent=t||''};
 const nowMin=()=>{if(sel!==key(new Date()))return -1;const n=new Date();return n.getHours()*60+n.getMinutes()};
+
+/* Identifiant de ce téléphone / ordinateur : permet de reconnaître « mes réservations » sans compte */
+me=store('piste-id');
+if(!me){me='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);store('piste-id',me)}
 
 function renderDays(){
   $('days').innerHTML=DAYS.map(d=>{const k=key(d);const n=SLOTS.filter(m=>get(k,m)).length;
@@ -150,8 +171,8 @@ function openBook(m){
   <label for="fh">Cheval <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label><input id="fh" placeholder="Nom du cheval">
   <label>Durée</label><div class="seg"><button data-d="30">30 min</button><button data-d="60" ${can60?'':'disabled'}>1 heure</button></div>
   <p class="hint" id="rng"></p>${can60?'':'<p class="hint">Le créneau suivant est déjà pris ou la piste ferme à 21 h.</p>'}
-  <p class="err" id="err">${canWrite?'':'Vous avez un accès en lecture seule. Demandez au gestionnaire de la page de vous inviter.'}</p>
-  <div class="acts"><button class="cx" data-a="close">Fermer</button><button class="go" data-a="book" ${canWrite?'':'disabled'}>Réserver</button></div>`;
+  <p class="err" id="err">${db?'':'Les réservations ne sont pas encore connectées à la base de données.'}</p>
+  <div class="acts"><button class="cx" data-a="close">Fermer</button><button class="go" data-a="book" ${db&&canWrite?'':'disabled'}>Réserver</button></div>`;
   $('fn').value=store('piste-name');$('fh').value=store('piste-horse');setDur(dur);
   $('ov').classList.add('on');($('fn').value?$('sheet').querySelector('.go'):$('fn')).focus();
 }
@@ -161,27 +182,32 @@ function setDur(v){dur=v;store('piste-dur',String(v));
 function openBooking(id){
   const b=data[id];if(!b)return;const grp=Object.keys(data).filter(k=>data[k].grp&&data[k].grp===b.grp).sort();
   const ms=grp.map(k=>{const t=data[k].t.split(':');return t[0]*60+ +t[1]});const s=Math.min(...ms),e=Math.max(...ms)+30;
-  const mine=me&&b.by===me,may=(mine||admin)&&canWrite;cur={ids:grp.length?grp:[id]};
+  const mine=me&&b.by===me,may=(mine||admin)&&canWrite&&!!db;cur={ids:grp.length?grp:[id]};
   $('sheet').innerHTML=`<h3 id="sh"></h3><p class="sub">${hm(s)} – ${hm(e)}${b.horse?' · avec '+esc(b.horse):''}</p>
   <p class="hint">${mine?'C’est votre réservation.':may?'Vous gérez cette page : vous pouvez libérer ce créneau.':'Ce créneau est déjà réservé.'}</p><p class="err" id="err"></p>
   <div class="acts"><button class="cx" data-a="close">Fermer</button>${may?'<button class="del" data-a="del">Annuler la réservation</button>':''}</div>`;
   $('sh').textContent=b.name||'Réservé';$('ov').classList.add('on');$('sheet').querySelector('.cx').focus();
 }
 async function book(){
-  if(busy)return;const name=$('fn').value.trim(),horse=$('fh').value.trim();
+  if(busy||!db)return;const name=$('fn').value.trim(),horse=$('fh').value.trim();
   if(!name){$('err').textContent='Indiquez le nom du cavalier.';$('fn').focus();return}
   store('piste-name',name);store('piste-horse',horse);
   const ms=dur===60?[cur.m,cur.m+30]:[cur.m];const grp=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const rec=m=>({date:sel,t:hm(m),name:name.slice(0,60),horse:horse.slice(0,40),by:me||'demo',grp,at:Date.now()});
+  const rec=m=>({date:sel,t:hm(m),name:name.slice(0,60),horse:horse.slice(0,40),by:me,grp,at:Date.now()});
   busy=true;$('sheet').querySelector('.go').disabled=true;
   try{
-    if(db){
-      for(const m of ms){const s=await db.collection('slots').doc(idOf(sel,m)).get();if(s.exists){$('err').textContent=`Le créneau de ${hm(m)} vient d’être pris. Choisissez-en un autre.`;return}}
-      for(const m of ms){const r=rec(m);data[idOf(sel,m)]=r;await db.collection('slots').doc(idOf(sel,m)).set(r)}
-    }else ms.forEach(m=>{data[idOf(sel,m)]=rec(m)});
-    if(!me)me='demo';close();render();
-  }catch(e){if(e&&e.code==='invalid_argument'){canWrite=false;$('err').textContent='Vous ne pouvez pas réserver avec cet accès. Demandez au gestionnaire de vous inviter.'}
-    else if(e&&e.code==='quota_exceeded')$('err').textContent='La base est pleine : demandez au gestionnaire de faire du tri.';
+    /* Transaction : si quelqu'un réserve le même créneau au même moment, un seul des deux passe */
+    await db.runTransaction(async tx=>{
+      const refs=ms.map(m=>db.collection('slots').doc(idOf(sel,m)));
+      for(let i=0;i<refs.length;i++){const s=await tx.get(refs[i]);if(s.exists)throw {code:'taken',m:ms[i]}}
+      refs.forEach((r,i)=>tx.set(r,rec(ms[i])));
+    });
+    ms.forEach(m=>{data[idOf(sel,m)]=rec(m)});
+    close();render();
+  }catch(e){
+    if(e&&e.code==='taken')$('err').textContent=`Le créneau de ${hm(e.m)} vient d’être pris. Choisissez-en un autre.`;
+    else if(e&&e.code==='permission-denied')$('err').textContent='La réservation a été refusée. Vérifiez le nom (60 caractères maximum).';
+    else if(e&&e.code==='resource-exhausted')$('err').textContent='Trop de réservations aujourd’hui : réessayez demain ou prévenez le gestionnaire.';
     else $('err').textContent='La réservation n’a pas pu être enregistrée. Réessayez.'}
   finally{busy=false;const g=$('sheet').querySelector('.go');if(g)g.disabled=!canWrite}
 }
@@ -198,17 +224,16 @@ $('ov').addEventListener('click',e=>{if(e.target.id==='ov')return close();const 
 $('ov').addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.tagName==='INPUT')book()});
 render();setInterval(renderSched,60000);
 
-(async()=>{
-  const use=typeof claude!=='undefined'&&claude&&claude.use?claude.use:null;
-  if(use){try{db=await use('db')}catch(e){db=null}
-    try{const u=await use('user');if(u){me=await u.id();admin=(await u.canEdit())??false;if((await u.can('data.write'))===false)canWrite=false}}catch(e){}}
-  if(!db){demo=true;note('Mode essai : les réservations faites ici ne sont pas enregistrées pour les autres.');return}
-  if(!canWrite)note('Vous voyez le planning en lecture seule. Pour réserver, demandez au gestionnaire de vous inviter.');
+/* Connexion à Firebase */
+(()=>{
+  const ok=typeof firebase!=='undefined'&&typeof FIREBASE_CONFIG!=='undefined'&&FIREBASE_CONFIG.apiKey!=='COLLEZ_ICI'&&FIREBASE_CONFIG.appId!=='COLLEZ_ICI';
+  if(!ok){note('Configuration à terminer : la base de données n’est pas encore connectée, les réservations ne sont pas enregistrées.');return}
+  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore()}catch(e){db=null;note('Impossible de se connecter à la base de données.');return}
   note('Chargement des réservations…');
   const timer=setTimeout(()=>note('Les réservations ne peuvent pas encore être chargées. Vérifiez votre connexion.'),10000);
-  db.collection('slots').where('date','>=',key(today)).onSnapshot(snap=>{
+  db.collection('slots').where('date','>=',key(today)).onSnapshot({includeMetadataChanges:true},snap=>{
     const nd={};snap.docs.forEach(d=>{if(d.exists)nd[d.id]=d.data()});data=nd;
-    if(!snap.metadata.fromCache){clearTimeout(timer);note(canWrite?'':'Vous voyez le planning en lecture seule. Pour réserver, demandez au gestionnaire de vous inviter.')}
+    if(!snap.metadata.fromCache){clearTimeout(timer);note('')}
     render();
   },()=>{clearTimeout(timer);note('Impossible de charger les réservations pour le moment.')});
 })();
