@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Réservation de la piste</title>
+<title>Réservation pistes HG STABLES</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calme et pratique, comme le tableau de la sellerie
    IDEA: le planning de la piste affiché à l'entrée du manège
    PICTURE: la grille horaire 13h–21h elle-même, blocs pleins = pris
-   COLOUR and TYPE: vert chasse dominant, sable, rouge rosette pour "vous"; Barlow Condensed + Barlow
+   COLOUR and TYPE: bleu marine dominant, crème, cognac pour "vous"; Barlow Condensed + Barlow
    LAYOUT: bande verte (titre + jours), puis planning pleine largeur, feuille de réservation en bas */
 :root{color-scheme:light dark;
---bg:light-dark(#f4eee3,#14110d);--card:light-dark(#fffdf8,#1e1913);--ink:light-dark(#231a12,#efe6d6);
---mute:light-dark(#76664f,#a89a84);--line:light-dark(#d6c8ae,#3b3228);--green:light-dark(#1e3a2b,#1b3427);
---block:light-dark(#2b5a41,#2f6248);--red:light-dark(#b3122e,#cf3550);--sand:light-dark(#e9dec8,#2a231b)}
+--bg:light-dark(#f3efe8,#11151c);--card:light-dark(#fffdfa,#1a1f28);--ink:light-dark(#1b2230,#e9ecf1);
+--mute:light-dark(#6b6f7a,#9aa3b2);--line:light-dark(#d3cdbf,#2f3644);--green:light-dark(#1b2a41,#16202f);
+--block:light-dark(#3a5a80,#3f6189);--red:light-dark(#b5652b,#c97a3e);--sand:light-dark(#e8e2d6,#232a35)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
 .top{background:var(--green);color:#fff;padding:clamp(20px,3vw,36px) max(4vw,16px) 18px}
 .wrap{max-width:900px;margin:0 auto}
 h1{font:700 clamp(32px,6vw,48px)/1.05 "Barlow Condensed",Arial,sans-serif;margin:0;text-wrap:balance}
@@ -28,13 +28,16 @@ h1{font:700 clamp(32px,6vw,48px)/1.05 "Barlow Condensed",Arial,sans-serif;margin
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 18px;font-size:14px}
 .legend span{display:inline-flex;align-items:center;gap:7px}
 .sw{width:16px;height:16px;border-radius:4px;display:inline-block}
-.sw.f{border:1.5px dashed rgba(255,255,255,.7)}.sw.p{background:#5f9c7b}.sw.m{background:var(--red)}
+.sw.f{border:1.5px dashed rgba(255,255,255,.7)}.sw.p{background:#6f8fb8}.sw.m{background:var(--red)}
+.pistes{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:440px;margin:0 0 14px}
+.pistes button{min-height:46px;border-radius:10px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 19px/1 "Barlow Condensed",Arial,sans-serif}
+.pistes button[aria-pressed=true]{background:var(--bg);border-color:var(--bg);color:var(--ink)}
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:thin}
 .day{flex:none;scroll-snap-align:start;width:68px;min-height:84px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:1px}
 .day b{font:700 26px/1 "Barlow Condensed",Arial,sans-serif}
 .day small{font-size:13px;opacity:.8;white-space:nowrap}
 .day .meter{width:42px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:5px;overflow:hidden}
-.day .meter i{display:block;height:100%;background:#f2b705}
+.day .meter i{display:block;height:100%;background:#d9a441}
 .day[aria-pressed=true]{background:var(--bg);color:var(--ink)}
 .day[aria-pressed=true] .meter{background:var(--line)}
 .main{padding:22px max(4vw,16px) 60px}
@@ -76,7 +79,7 @@ input{width:100%;font:16px Barlow,Arial,sans-serif;padding:11px 12px;border:1.5p
 .err{color:var(--red);font-weight:600;font-size:15px;margin:10px 0 0;min-height:1em}
 .acts{display:flex;gap:10px;margin-top:18px}
 .acts button{flex:1;min-height:48px;border-radius:10px;font-weight:600;border:0}
-.go{background:#f2b705;color:#231a12}.go:disabled{opacity:.5;cursor:not-allowed}
+.go{background:#d9a441;color:#1b2a41}.go:disabled{opacity:.5;cursor:not-allowed}
 .cx{background:var(--sand)}
 .del{background:var(--red);color:#fff}
 @media(max-width:600px){.sched{grid-template-columns:48px minmax(0,1fr);column-gap:8px}.t{font-size:17px}.t.half{font-size:14px}.free,.bk{padding:0 12px}.bk .tm{font-size:13px}}
@@ -85,9 +88,10 @@ input{width:100%;font:16px Barlow,Arial,sans-serif;padding:11px 12px;border:1.5p
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <h1>Piste du manège</h1>
-  <p class="lead">Réservez votre créneau entre 13 h et 21 h, par demi-heure ou par heure.</p>
+  <h1>Réservation pistes HG STABLES</h1>
+  <p class="lead">Réservez la piste intérieure ou extérieure entre 13 h et 21 h, par demi-heure ou par heure.</p>
   <div class="legend"><span><i class="sw f"></i>Libre</span><span><i class="sw p"></i>Réservé</span><span><i class="sw m"></i>Mes réservations</span></div>
+  <div class="pistes" id="pistes" role="group" aria-label="Choisir la piste"><button data-p="int">Piste intérieure</button><button data-p="ext">Piste extérieure</button></div>
   <nav class="days" id="days" aria-label="Choisir un jour"></nav>
 </div></header>
 <main class="main"><div class="wrap">
@@ -126,12 +130,17 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const today=new Date();today.setHours(0,0,0,0);
 const DAYS=[...Array(21)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
 const $=id=>document.getElementById(id);
+const PISTES={int:'Piste intérieure',ext:'Piste extérieure'};
+let piste='int';
 let sel=key(today),data={},me=null,admin=false,db=null,canWrite=true,busy=false;
-const idOf=(date,m)=>date+'_'+hm(m).replace(':','');
+/* La piste intérieure garde l'ancien format d'identifiant (les réservations déjà faites restent valables) */
+const idOf=(date,m,p=piste)=>(p==='int'?'':p+'_')+date+'_'+hm(m).replace(':','');
 const get=(date,m)=>data[idOf(date,m)];
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
 const note=t=>{$('note').textContent=t||''};
 const nowMin=()=>{if(sel!==key(new Date()))return -1;const n=new Date();return n.getHours()*60+n.getMinutes()};
+
+piste=store('piste-p')==='ext'?'ext':'int';
 
 /* Identifiant de ce téléphone / ordinateur : permet de reconnaître « mes réservations » sans compte */
 me=store('piste-id');
@@ -146,7 +155,7 @@ function renderSched(){
   const d=DAYS.find(x=>key(x)===sel);
   $('dtitle').textContent=d.toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
   const taken=SLOTS.filter(m=>get(sel,m)).length,free=SLOTS.length-taken;
-  $('dcount').textContent=free===0?'Complet':`${free/2} h libre${free>2?'s':''} sur 8 h`;
+  $('dcount').textContent=PISTES[piste]+' · '+(free===0?'Complet':`${String(free/2).replace('.',',')} h libre${free>2?'s':''} sur 8 h`);
   const nm=nowMin();let h=SLOTS.map((m,i)=>`<div class="t ${m%60?'half':''}" style="grid-row:${i+1}">${hm(m)}</div>`).join('');
   for(let i=0;i<SLOTS.length;){
     const m=SLOTS[i],b=get(sel,m);
@@ -159,14 +168,15 @@ function renderSched(){
   }
   $('sched').innerHTML=h;
 }
-function render(){renderDays();renderSched()}
+function renderPistes(){$('pistes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===piste))}
+function render(){renderPistes();renderDays();renderSched()}
 
 let dur=Number(store('piste-dur'))||60,cur=null;
 function close(){$('ov').classList.remove('on');cur=null}
 function openBook(m){
   const can60=m+30<21*60&&!get(sel,m+30);if(!can60)dur=30;
   cur={m};const d=DAYS.find(x=>key(x)===sel).toLocaleDateString('fr-BE',{weekday:'long',day:'numeric',month:'long'});
-  $('sheet').innerHTML=`<h3 id="sh">Réserver la piste</h3><p class="sub">${esc(d)}</p>
+  $('sheet').innerHTML=`<h3 id="sh">${esc(PISTES[piste])}</h3><p class="sub">${esc(d)}</p>
   <label for="fn">Cavalier</label><input id="fn" autocomplete="name" placeholder="Votre prénom et nom">
   <label for="fh">Cheval <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label><input id="fh" placeholder="Nom du cheval">
   <label>Durée</label><div class="seg"><button data-d="30">30 min</button><button data-d="60" ${can60?'':'disabled'}>1 heure</button></div>
@@ -183,7 +193,7 @@ function openBooking(id){
   const b=data[id];if(!b)return;const grp=Object.keys(data).filter(k=>data[k].grp&&data[k].grp===b.grp).sort();
   const ms=grp.map(k=>{const t=data[k].t.split(':');return t[0]*60+ +t[1]});const s=Math.min(...ms),e=Math.max(...ms)+30;
   const mine=me&&b.by===me,may=(mine||admin)&&canWrite&&!!db;cur={ids:grp.length?grp:[id]};
-  $('sheet').innerHTML=`<h3 id="sh"></h3><p class="sub">${hm(s)} – ${hm(e)}${b.horse?' · avec '+esc(b.horse):''}</p>
+  $('sheet').innerHTML=`<h3 id="sh"></h3><p class="sub">${esc(PISTES[b.piste==='ext'?'ext':'int'])} · ${hm(s)} – ${hm(e)}${b.horse?' · avec '+esc(b.horse):''}</p>
   <p class="hint">${mine?'C’est votre réservation.':may?'Vous gérez cette page : vous pouvez libérer ce créneau.':'Ce créneau est déjà réservé.'}</p><p class="err" id="err"></p>
   <div class="acts"><button class="cx" data-a="close">Fermer</button>${may?'<button class="del" data-a="del">Annuler la réservation</button>':''}</div>`;
   $('sh').textContent=b.name||'Réservé';$('ov').classList.add('on');$('sheet').querySelector('.cx').focus();
@@ -193,16 +203,16 @@ async function book(){
   if(!name){$('err').textContent='Indiquez le nom du cavalier.';$('fn').focus();return}
   store('piste-name',name);store('piste-horse',horse);
   const ms=dur===60?[cur.m,cur.m+30]:[cur.m];const grp=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const rec=m=>({date:sel,t:hm(m),name:name.slice(0,60),horse:horse.slice(0,40),by:me,grp,at:Date.now()});
+  const p=piste;const rec=m=>({piste:p,date:sel,t:hm(m),name:name.slice(0,60),horse:horse.slice(0,40),by:me,grp,at:Date.now()});
   busy=true;$('sheet').querySelector('.go').disabled=true;
   try{
     /* Transaction : si quelqu'un réserve le même créneau au même moment, un seul des deux passe */
     await db.runTransaction(async tx=>{
-      const refs=ms.map(m=>db.collection('slots').doc(idOf(sel,m)));
+      const refs=ms.map(m=>db.collection('slots').doc(idOf(sel,m,p)));
       for(let i=0;i<refs.length;i++){const s=await tx.get(refs[i]);if(s.exists)throw {code:'taken',m:ms[i]}}
       refs.forEach((r,i)=>tx.set(r,rec(ms[i])));
     });
-    ms.forEach(m=>{data[idOf(sel,m)]=rec(m)});
+    ms.forEach(m=>{data[idOf(sel,m,p)]=rec(m)});
     close();render();
   }catch(e){
     if(e&&e.code==='taken')$('err').textContent=`Le créneau de ${hm(e.m)} vient d’être pris. Choisissez-en un autre.`;
@@ -217,6 +227,7 @@ async function del(){
   catch(e){$('err').textContent='L’annulation n’a pas abouti. Réessayez.'}finally{busy=false}
 }
 
+$('pistes').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;piste=b.dataset.p;store('piste-p',piste);render()});
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=b.dataset.k;render()});
 $('sched').addEventListener('click',e=>{const f=e.target.closest('.free');if(f&&!f.disabled)return openBook(Number(f.dataset.m));const b=e.target.closest('.bk');if(b)openBooking(b.dataset.id)});
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')return close();const d=e.target.closest('[data-d]');if(d&&!d.disabled)return setDur(Number(d.dataset.d));
