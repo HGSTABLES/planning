@@ -209,7 +209,7 @@ function openBooking(id){
   const mine=isMine(b),may=(mine||admin)&&canWrite&&!!db;cur={ids:grp.length?grp:[id],name:b.name,horse:b.horse||'',piste:b.piste==='ext'?'ext':'int',date:b.date,m:s,dur:Math.min(e-s,60)};
   $('sheet').innerHTML=`<h3 id="sh"></h3><p class="sub">${esc(PISTES[b.piste==='ext'?'ext':'int'])} · ${hm(s)} – ${hm(e)}${b.horse?' · avec '+esc(b.horse):''}</p>
   <p class="hint">${mine?'C’est votre réservation.':may?'Vous gérez cette page : vous pouvez libérer ce créneau.':'Ce créneau est déjà réservé.'}</p><div id="claim"></div><p class="err" id="err"></p>
-  <div class="acts"><button class="cx" data-a="close">Fermer</button>${may?'<button class="go" data-a="edit">Modifier</button><button class="del" data-a="del">Annuler</button>':(db?'<button class="go" data-a="claim">C’est ma réservation</button>':'')}</div>`;
+  <div class="acts"><button class="cx" data-a="close">Fermer</button>${may?'<button class="go" data-a="edit">Modifier</button><button class="del" data-a="del">Annuler</button>':(db?'<button class="go" data-a="claim">C’est la mienne</button>':'')}</div>`;
   $('sh').textContent=b.name||'Réservé';$('ov').classList.add('on');$('sheet').querySelector('.cx').focus();
 }
 async function book(){
@@ -279,12 +279,12 @@ async function saveEdit(){
 }
 function openClaim(){
   $('claim').innerHTML='<label for="cn">Votre nom, tel qu’indiqué sur la réservation</label><input id="cn" autocomplete="name">';
-  const a=$('sheet').querySelector('[data-a=claim]');a.dataset.a='claimok';a.textContent='Annuler la réservation';a.className='del';$('cn').focus();
+  const a=$('sheet').querySelector('[data-a=claim]');a.dataset.a='claimok';a.textContent='Confirmer';$('cn').focus();
 }
 function claimOk(){
   const v=$('cn').value;
   if(norm(v)!==norm(cur.name)){$('err').textContent='Ce nom ne correspond pas à la réservation.';$('cn').focus();return}
-  store('piste-name',cur.name);del();
+  store('piste-name',cur.name);const id=cur.ids[0];render();openBooking(id);
 }
 async function del(){
   if(busy)return;busy=true;
