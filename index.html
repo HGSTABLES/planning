@@ -2,9 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#1b2a41">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pistes HG">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Réservation pistes HG STABLES</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -23,7 +30,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid #d9a441;outline-offset:2px}
-.top{background:var(--green);color:#fff;padding:clamp(20px,3vw,36px) max(4vw,16px) 18px}
+.top{background:var(--green);color:#fff;padding:calc(clamp(20px,3vw,36px) + env(safe-area-inset-top)) max(4vw,16px) 18px}
 .wrap{max-width:900px;margin:0 auto}
 h1{font:700 clamp(32px,6vw,48px)/1.05 "Barlow Condensed",Arial,sans-serif;margin:0;text-wrap:balance}
 .lead{margin:6px 0 0;opacity:.85}
