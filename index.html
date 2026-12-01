@@ -79,7 +79,9 @@ h1{font:700 clamp(32px,6vw,48px)/1.05 "Barlow Condensed",Arial,sans-serif;margin
 .sheet h3{font:700 28px/1.1 "Barlow Condensed",Arial,sans-serif;margin:0 0 2px}
 .sheet .sub{color:var(--mute);margin:0 0 16px}
 label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}
-input{width:100%;font:16px Barlow,Arial,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input,select{width:100%;font:16px Barlow,Arial,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
 .seg button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
@@ -98,7 +100,7 @@ input{width:100%;font:16px Barlow,Arial,sans-serif;padding:11px 12px;border:1.5p
 <body>
 <header class="top"><div class="wrap">
   <h1>Réservation pistes HG STABLES</h1>
-  <p class="lead">Réservez la piste intérieure ou extérieure entre 13h et 21h, par demi-heure ou par heure.</p>
+  <p class="lead">Réservez la piste intérieure ou extérieure entre 13 h et 21 h, par demi-heure ou par heure.</p>
   <div class="legend"><span><i class="sw f"></i>Libre</span><span><i class="sw p"></i>Réservé</span><span><i class="sw m"></i>Mes réservations</span></div>
   <div class="pistes" id="pistes" role="group" aria-label="Choisir la piste"><button data-p="int">Piste intérieure</button><button data-p="ext">Piste extérieure</button></div>
   <nav class="days" id="days" aria-label="Choisir un jour"></nav>
@@ -146,6 +148,9 @@ let sel=key(today),data={},me=null,admin=false,db=null,canWrite=true,busy=false;
 const idOf=(date,m,p=piste)=>(p==='int'?'':p+'_')+date+'_'+hm(m).replace(':','');
 const get=(date,m)=>data[idOf(date,m)];
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
+const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+/* Une réservation est « à moi » si elle vient de cet appareil OU porte le nom enregistré sur cet appareil */
+const isMine=b=>!!b&&(b.by===me||(!!store('piste-name')&&norm(b.name)===norm(store('piste-name'))));
 const note=t=>{$('note').textContent=t||''};
 const nowMin=()=>{if(sel!==key(new Date()))return -1;const n=new Date();return n.getHours()*60+n.getMinutes()};
 
@@ -169,7 +174,7 @@ function renderSched(){
   for(let i=0;i<SLOTS.length;){
     const m=SLOTS[i],b=get(sel,m);
     if(b){let n=1;while(i+n<SLOTS.length){const c=get(sel,SLOTS[i+n]);if(c&&b.grp&&c.grp===b.grp)n++;else break}
-      const mine=me&&b.by===me;
+      const mine=isMine(b);
       h+=`<button class="bk ${mine?'mine':''} ${n>1?'tall':''}" data-id="${esc(idOf(sel,m))}" style="grid-row:${i+1}/span ${n}"><span class="nm">${esc(b.name||'Réservé')}</span>${b.horse?`<span class="hz">avec ${esc(b.horse)}</span>`:''}${mine?'<span class="tag">Vous</span>':''}<span class="tm">${hm(m)} – ${hm(m+30*n)}</span></button>`;
       i+=n;
     }else{const past=nm>=0&&m+30<=nm;
@@ -201,10 +206,10 @@ function setDur(v){dur=v;store('piste-dur',String(v));
 function openBooking(id){
   const b=data[id];if(!b)return;const grp=Object.keys(data).filter(k=>data[k].grp&&data[k].grp===b.grp).sort();
   const ms=grp.map(k=>{const t=data[k].t.split(':');return t[0]*60+ +t[1]});const s=Math.min(...ms),e=Math.max(...ms)+30;
-  const mine=me&&b.by===me,may=(mine||admin)&&canWrite&&!!db;cur={ids:grp.length?grp:[id]};
+  const mine=isMine(b),may=(mine||admin)&&canWrite&&!!db;cur={ids:grp.length?grp:[id],name:b.name,horse:b.horse||'',piste:b.piste==='ext'?'ext':'int',date:b.date,m:s,dur:Math.min(e-s,60)};
   $('sheet').innerHTML=`<h3 id="sh"></h3><p class="sub">${esc(PISTES[b.piste==='ext'?'ext':'int'])} · ${hm(s)} – ${hm(e)}${b.horse?' · avec '+esc(b.horse):''}</p>
-  <p class="hint">${mine?'C’est votre réservation.':may?'Vous gérez cette page : vous pouvez libérer ce créneau.':'Ce créneau est déjà réservé.'}</p><p class="err" id="err"></p>
-  <div class="acts"><button class="cx" data-a="close">Fermer</button>${may?'<button class="del" data-a="del">Annuler la réservation</button>':''}</div>`;
+  <p class="hint">${mine?'C’est votre réservation.':may?'Vous gérez cette page : vous pouvez libérer ce créneau.':'Ce créneau est déjà réservé.'}</p><div id="claim"></div><p class="err" id="err"></p>
+  <div class="acts"><button class="cx" data-a="close">Fermer</button>${may?'<button class="go" data-a="edit">Modifier</button><button class="del" data-a="del">Annuler</button>':(db?'<button class="go" data-a="claim">C’est ma réservation</button>':'')}</div>`;
   $('sh').textContent=b.name||'Réservé';$('ov').classList.add('on');$('sheet').querySelector('.cx').focus();
 }
 async function book(){
@@ -230,6 +235,57 @@ async function book(){
     else $('err').textContent='La réservation n’a pas pu être enregistrée. Réessayez.'}
   finally{busy=false;const g=$('sheet').querySelector('.go');if(g)g.disabled=!canWrite}
 }
+/* Modifier une réservation : nom, cheval, piste, jour, heure, durée */
+function openEdit(){
+  const o=cur;o.mode='edit';
+  const dayOpts=DAYS.map(d=>{const k=key(d);return `<option value="${k}" ${k===o.date?'selected':''}>${esc(d.toLocaleDateString('fr-BE',{weekday:'short',day:'numeric',month:'short'}))}</option>`}).join('');
+  const tOpts=SLOTS.map(m=>`<option value="${m}" ${m===o.m?'selected':''}>${hm(m)}</option>`).join('');
+  $('sheet').innerHTML=`<h3 id="sh">Modifier la réservation</h3><p class="sub">Changez ce que vous voulez, puis enregistrez.</p>
+  <label for="fn">Cavalier</label><input id="fn" autocomplete="name">
+  <label for="fh">Cheval <span style="font-weight:400;color:var(--mute)">(facultatif)</span></label><input id="fh">
+  <label>Piste</label><div class="seg"><button data-ep="int">Intérieure</button><button data-ep="ext">Extérieure</button></div>
+  <div class="two"><div><label for="ed">Jour</label><select id="ed">${dayOpts}</select></div><div><label for="et">Début</label><select id="et">${tOpts}</select></div></div>
+  <label>Durée</label><div class="seg"><button data-ed="30">30 min</button><button data-ed="60">1 heure</button></div>
+  <p class="err" id="err"></p>
+  <div class="acts"><button class="cx" data-a="close">Fermer</button><button class="go" data-a="save">Enregistrer</button></div>`;
+  $('fn').value=o.name||'';$('fh').value=o.horse||'';setEP(o.piste);setED(o.dur);$('fn').focus();
+}
+function setEP(v){cur.piste=v;$('sheet').querySelectorAll('[data-ep]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ep===v))}
+function setED(v){cur.dur=v;$('sheet').querySelectorAll('[data-ed]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.ed)===v))}
+async function saveEdit(){
+  if(busy||!db)return;const o=cur;
+  const name=$('fn').value.trim(),horse=$('fh').value.trim(),date=$('ed').value,m=Number($('et').value),p=o.piste,d=o.dur;
+  if(!name){$('err').textContent='Indiquez le nom du cavalier.';$('fn').focus();return}
+  if(m+d>21*60){$('err').textContent='La piste ferme à 21 h : choisissez 30 min ou un début plus tôt.';return}
+  if(date===key(new Date())){const n=new Date();if(m+30<=n.getHours()*60+n.getMinutes()){$('err').textContent='Ce créneau est déjà passé.';return}}
+  const ms=d===60?[m,m+30]:[m];const newIds=ms.map(x=>idOf(date,x,p));const oldIds=o.ids;
+  const grp=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const rec=x=>({piste:p,date,t:hm(x),name:name.slice(0,60),horse:horse.slice(0,40),by:me,grp,at:Date.now()});
+  busy=true;const g=$('sheet').querySelector('[data-a=save]');g.disabled=true;
+  try{
+    await db.runTransaction(async tx=>{
+      for(let i=0;i<newIds.length;i++){if(oldIds.includes(newIds[i]))continue;const s=await tx.get(db.collection('slots').doc(newIds[i]));if(s.exists)throw {code:'taken',m:ms[i]}}
+      oldIds.filter(i=>!newIds.includes(i)).forEach(i=>tx.delete(db.collection('slots').doc(i)));
+      newIds.forEach((i,k)=>tx.set(db.collection('slots').doc(i),rec(ms[k])));
+    });
+    oldIds.forEach(i=>delete data[i]);newIds.forEach((i,k)=>data[i]=rec(ms[k]));
+    store('piste-name',name);store('piste-horse',horse);
+    sel=date;piste=p;store('piste-p',p);close();render();
+  }catch(e){
+    if(e&&e.code==='taken')$('err').textContent=`Le créneau de ${hm(e.m)} est déjà pris sur cette piste. Choisissez-en un autre.`;
+    else if(e&&e.code==='permission-denied')$('err').textContent='La modification a été refusée. Prévenez le gestionnaire.';
+    else $('err').textContent='La modification n’a pas pu être enregistrée. Réessayez.'}
+  finally{busy=false;const b=$('sheet').querySelector('[data-a=save]');if(b)b.disabled=false}
+}
+function openClaim(){
+  $('claim').innerHTML='<label for="cn">Votre nom, tel qu’indiqué sur la réservation</label><input id="cn" autocomplete="name">';
+  const a=$('sheet').querySelector('[data-a=claim]');a.dataset.a='claimok';a.textContent='Annuler la réservation';a.className='del';$('cn').focus();
+}
+function claimOk(){
+  const v=$('cn').value;
+  if(norm(v)!==norm(cur.name)){$('err').textContent='Ce nom ne correspond pas à la réservation.';$('cn').focus();return}
+  store('piste-name',cur.name);del();
+}
 async function del(){
   if(busy)return;busy=true;
   try{for(const id of cur.ids){if(db)await db.collection('slots').doc(id).delete();delete data[id]}close();render()}
@@ -240,8 +296,9 @@ $('pistes').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=b.dataset.k;render()});
 $('sched').addEventListener('click',e=>{const f=e.target.closest('.free');if(f&&!f.disabled)return openBook(Number(f.dataset.m));const b=e.target.closest('.bk');if(b)openBooking(b.dataset.id)});
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')return close();const d=e.target.closest('[data-d]');if(d&&!d.disabled)return setDur(Number(d.dataset.d));
-  const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='close')close();if(a.dataset.a==='book')book();if(a.dataset.a==='del')del()});
-$('ov').addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.tagName==='INPUT')book()});
+  const ep=e.target.closest('[data-ep]');if(ep)return setEP(ep.dataset.ep);const ed=e.target.closest('[data-ed]');if(ed)return setED(Number(ed.dataset.ed));
+  const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='close')close();if(a.dataset.a==='book')book();if(a.dataset.a==='del')del();if(a.dataset.a==='claim')openClaim();if(a.dataset.a==='claimok')claimOk();if(a.dataset.a==='edit')openEdit();if(a.dataset.a==='save')saveEdit()});
+$('ov').addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.tagName==='INPUT'){if(e.target.id==='cn')claimOk();else if(cur&&cur.mode==='edit')saveEdit();else book()}});
 render();setInterval(renderSched,60000);
 
 /* Connexion à Firebase */
