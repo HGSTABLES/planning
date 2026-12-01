@@ -109,7 +109,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
   <div class="dayhead"><h2 id="dtitle"></h2><p id="dcount"></p></div>
   <p class="note" id="note"></p>
   <div class="sched" id="sched"></div>
-  <p class="foot">Touchez un créneau libre pour réserver. Touchez votre réservation (en rouge) pour l'annuler.</p>
+  <p class="foot">Touchez un créneau libre pour réserver. Touchez votre réservation (en orange) pour la modifier ou l'annuler.<br><small style="opacity:.7">Version du 2 décembre 2026</small></p>
 </div></main>
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="sh"><div class="sheet" id="sheet"></div></div>
@@ -148,7 +148,8 @@ let sel=key(today),data={},me=null,admin=false,db=null,canWrite=true,busy=false;
 const idOf=(date,m,p=piste)=>(p==='int'?'':p+'_')+date+'_'+hm(m).replace(':','');
 const get=(date,m)=>data[idOf(date,m)];
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
-const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+/* Comparaison souple : sans majuscules, accents, espaces ni ponctuation (« Sophie D. » = « sophie d ») */
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 /* Une réservation est « à moi » si elle vient de cet appareil OU porte le nom enregistré sur cet appareil */
 const isMine=b=>!!b&&(b.by===me||(!!store('piste-name')&&norm(b.name)===norm(store('piste-name'))));
 const note=t=>{$('note').textContent=t||''};
@@ -297,7 +298,9 @@ $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)re
 $('sched').addEventListener('click',e=>{const f=e.target.closest('.free');if(f&&!f.disabled)return openBook(Number(f.dataset.m));const b=e.target.closest('.bk');if(b)openBooking(b.dataset.id)});
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')return close();const d=e.target.closest('[data-d]');if(d&&!d.disabled)return setDur(Number(d.dataset.d));
   const ep=e.target.closest('[data-ep]');if(ep)return setEP(ep.dataset.ep);const ed=e.target.closest('[data-ed]');if(ed)return setED(Number(ed.dataset.ed));
-  const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='close')close();if(a.dataset.a==='book')book();if(a.dataset.a==='del')del();if(a.dataset.a==='claim')openClaim();if(a.dataset.a==='claimok')claimOk();if(a.dataset.a==='edit')openEdit();if(a.dataset.a==='save')saveEdit()});
+  const a=e.target.closest('[data-a]');if(!a)return;
+  const act={close,book,del,claim:openClaim,claimok:claimOk,edit:openEdit,save:saveEdit}[a.dataset.a];if(act)act()});
+$('ov').addEventListener('input',()=>{const er=$('err');if(er&&er.textContent&&!er.dataset.keep)er.textContent=''});
 $('ov').addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.tagName==='INPUT'){if(e.target.id==='cn')claimOk();else if(cur&&cur.mode==='edit')saveEdit();else book()}});
 render();setInterval(renderSched,60000);
 
